@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>喝水打卡</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            min-height: 100vh;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        
+        .container {
+            background: white;
+            border-radius: 24px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            text-align: center;
+            max-width: 400px;
+            width: 100%;
+        }
+        
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 28px;
+        }
+        
+        .subtitle {
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+        
+        .water-icon {
+            font-size: 80px;
+            margin-bottom: 20px;
+            animation: float 3s ease-in-out infinite;
+        }
+        
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+        
+        .count-display {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            border-radius: 16px;
+            margin-bottom: 30px;
+        }
+        
+        .count-number {
+            font-size: 72px;
+            font-weight: bold;
+            line-height: 1;
+        }
+        
+        .count-label {
+            font-size: 16px;
+            opacity: 0.9;
+            margin-top: 10px;
+        }
+        
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 18px 48px;
+            font-size: 18px;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+            width: 100%;
+        }
+        
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.6);
+        }
+        
+        .btn:active {
+            transform: translateY(0);
+        }
+        
+        .btn.reset {
+            background: #f0f0f0;
+            color: #666;
+            margin-top: 15px;
+            box-shadow: none;
+        }
+        
+        .btn.reset:hover {
+            background: #e0e0e0;
+            box-shadow: none;
+        }
+        
+        .history {
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 1px solid #eee;
+        }
+        
+        .history h3 {
+            color: #333;
+            font-size: 14px;
+            margin-bottom: 15px;
+        }
+        
+        .history-list {
+            max-height: 150px;
+            overflow-y: auto;
+        }
+        
+        .history-item {
+            background: #f8f9fa;
+            padding: 10px 15px;
+            border-radius: 8px;
+            margin-bottom: 8px;
+            font-size: 13px;
+            color: #666;
+            display: flex;
+            justify-content: space-between;
+        }
+        
+        .tip {
+            margin-top: 20px;
+            font-size: 12px;
+            color: #999;
+        }
+        
+        .confetti {
+            position: fixed;
+            font-size: 30px;
+            pointer-events: none;
+            animation: confetti-fall 1s ease-out forwards;
+        }
+        
+        @keyframes confetti-fall {
+            0% {
+                opacity: 1;
+                transform: translateY(0) rotate(0deg);
+            }
+            100% {
+                opacity: 0;
+                transform: translateY(100px) rotate(360deg);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>💧 喝水打卡</h1>
+        <p class="subtitle">每天八杯水，健康每一天</p>
+        
+        <div class="water-icon">🌊</div>
+        
+        <div class="count-display">
+            <div class="count-number" id="count">0</div>
+            <div class="count-label">今日已喝（杯）</div>
+        </div>
+        
+        <button class="btn" onclick="addWater()">+ 喝一杯</button>
+        <button class="btn reset" onclick="resetCount()">重置</button>
+        
+        <div class="history">
+            <h3>📜 打卡记录</h3>
+            <div class="history-list" id="historyList"></div>
+        </div>
+        
+        <p class="tip">数据保存在本地浏览器中</p>
+    </div>
+
+    <script>
+        // 获取今天的日期字符串
+        function getToday() {
+            return new Date().toLocaleDateString('zh-CN');
+        }
+        
+        // 从 localStorage 获取数据
+        function getData() {
+            const data = localStorage.getItem('waterData');
+            return data ? JSON.parse(data) : { count: 0, history: [], date: getToday() };
+        }
+        
+        // 保存数据到 localStorage
+        function saveData(data) {
+            localStorage.setItem('waterData', JSON.stringify(data));
+        }
+        
+        // 检查是否是同一天
+        function checkDate() {
+            const data = getData();
+            const today = getToday();
+            if (data.date !== today) {
+                // 新的一天，重置计数但保留历史
+                data.history.unshift({ date: data.date, count: data.count });
+                data.count = 0;
+                data.date = today;
+                saveData(data);
+            }
+            return data;
+        }
+        
+        // 添加喝水记录
+        function addWater() {
+            const data = checkDate();
+            data.count++;
+            saveData(data);
+            updateDisplay();
+            createConfetti();
+        }
+        
+        // 重置计数
+        function resetCount() {
+            if (confirm('确定要重置今天的喝水记录吗？')) {
+                const data = getData();
+                data.history.unshift({ date: data.date, count: data.count });
+                data.count = 0;
+                saveData(data);
+                updateDisplay();
+            }
+        }
+        
+        // 更新显示
+        function updateDisplay() {
+            const data = getData();
+            document.getElementById('count').textContent = data.count;
+            
+            // 更新历史记录显示
+            const historyList = document.getElementById('historyList');
+            let html = '';
+            if (data.count > 0) {
+                html += `<div class="history-item">
+                    <span>${data.date}</span>
+                    <span>${data.count} 杯</span>
+                </div>`;
+            }
+            data.history.slice(0, 10).forEach(item => {
+                html += `<div class="history-item">
+                    <span>${item.date}</span>
+                    <span>${item.count} 杯</span>
+                </div>`;
+            });
+            historyList.innerHTML = html || '<p style="color:#999;font-size:12px;">暂无记录</p>';
+        }
+        
+        // 创建彩带动画
+        function createConfetti() {
+            const emojis = ['💧', '🌊', '✨', '🎉'];
+            for (let i = 0; i < 5; i++) {
+                setTimeout(() => {
+                    const confetti = document.createElement('div');
+                    confetti.className = 'confetti';
+                    confetti.textContent = emojis[Math.floor(Math.random() * emojis.length)];
+                    confetti.style.left = Math.random() * 100 + 'vw';
+                    confetti.style.top = '50%';
+                    document.body.appendChild(confetti);
+                    setTimeout(() => confetti.remove(), 1000);
+                }, i * 100);
+            }
+        }
+        
+        // 页面加载时初始化
+        updateDisplay();
+    </script>
+</body>
+</html>
